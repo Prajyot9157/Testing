@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Udayagiri Academy | Student App</title>
+    
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Theme Initialization (Prevents flashing) -->
+    <script>
+        try {
+            if (localStorage.getItem('theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        } catch(e) {}
+    </script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class', 
+            theme: {
+                extend: {
+                    colors: {
+                        appBgLight: '#f2f2f7',
+                        appCardLight: '#ffffff',
+                        textMutedLight: '#8e8e93',
+                        appBg: '#000000',
+                        appCard: '#1c1c1e',
+                        appCardHover: '#2c2c2e',
+                        textMuted: '#8b8d9c',
+                        appPink: '#f43f5e',
+                        appPinkDark: '#e11d48',
+                    },
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f2f2f7; 
+            color: #000;
+            margin: 0;
+            padding: 0;
+            height: 100dvh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.3s ease;
+        }
+
+        .dark body { background-color: #000; color: #fff; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .slide-in-right { animation: slideInRight 0.3s ease forwards; }
+        @keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+        .app-container { 
+            width: 100%; 
+            max-width: 1200px; 
+            height: 100%; 
+            position: relative; 
+            background: #f2f2f7; 
+            box-shadow: 0 0 40px rgba(0,0,0,0.1); 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden; 
+            transition: background-color 0.3s ease;
+        }
+
+        .dark .app-container { background: #000000; box-shadow: 0 0 40px rgba(0,0,0,0.8); }
+
+        #sidebar { transition: transform 0.3s ease-in-out; }
+        #sidebar.open { transform: translateX(0); }
+        
+        .form-input { 
+            width: 100%; 
+            background: #f9f9f9; 
+            border: 1px solid #e5e5ea; 
+            border-radius: 0.75rem; 
+            padding: 0.875rem; 
+            color: #000; 
+            font-size: 0.875rem; 
+            outline: none; 
+            transition: all 0.2s; 
+        }
+        .dark .form-input { background: #2c2c2e; border-color: #3a3a3c; color: white; }
+        .form-input:focus { border-color: #f43f5e; box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.2); }
+    </style>
+</head>
+<body class="bg-appBgLight dark:bg-appBg text-gray-900 dark:text-white">
+
+    <div id="startup-error" class="hidden absolute inset-0 z-[999] flex flex-col items-center justify-center text-center p-6 bg-appBgLight dark:bg-appBg">
+        <i class="fa-solid fa-triangle-exclamation text-red-500 text-5xl mb-4"></i>
+        <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Connection Failed</h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400">Unable to load the database components. Please check your internet connection or disable ad-blockers preventing script execution.</p>
+    </div>
+
+    <div id="app-wrapper" class="app-container hidden">
+
+        <!-- Sidebar Drawer -->
+        <div id="sidebar" class="absolute inset-y-0 left-0 w-64 bg-appCardLight dark:bg-appCard border-r border-gray-200 dark:border-gray-800 transform -translate-x-full z-[100] flex flex-col shadow-2xl">
+            <div class="p-5 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center bg-gray-50 dark:bg-[#121212]">
+                <div class="flex items-center gap-3">
+                    <img src="https://res.cloudinary.com/dygxni81n/image/upload/v1781399677/file_0000000016d0720b90d59b1433db483e_hhq2p2.png" alt="Logo" class="w-10 h-10 rounded-full border-2 border-appPink/40 object-cover shadow-sm">
+                    <h2 class="text-gray-900 dark:text-white font-bold text-lg leading-tight">MHT CET<br><span class="text-xs font-medium text-appPink">Learning Hub</span></h2>
+                </div>
+                <button onclick="toggleSidebar()" class="text-textMutedLight dark:text-textMuted hover:text-gray-900 dark:hover:text-white w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800/50 transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 space-y-1">
+                <div class="w-full p-3.5 rounded-xl flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-4 text-gray-900 dark:text-white font-medium">
+                        <i class="fa-solid fa-moon text-appPink w-5 text-center"></i> Dark Mode
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" id="theme-toggle" class="sr-only peer" onchange="toggleThemeMode()">
+                      <div class="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-appPink"></div>
+                    </label>
+                </div>
+                <hr class="border-gray-200 dark:border-gray-800 mb-2">
+
+                <button onclick="toggleSidebar(); switchTab('profile')" class="w-full text-left p-3.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-900 dark:text-white font-medium flex items-center gap-4 transition-colors"><i class="fa-solid fa-user text-appPink w-5 text-center"></i> My Profile</button>
+                <button onclick="toggleSidebar(); switchTab('saved')" class="w-full text-left p-3.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-900 dark:text-white font-medium flex items-center gap-4 transition-colors"><i class="fa-solid fa-bookmark text-appPink w-5 text-center"></i> Saved Items</button>
+                <button onclick="toggleSidebar(); switchTab('performance')" class="w-full text-left p-3.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-900 dark:text-white font-medium flex items-center gap-4 transition-colors"><i class="fa-solid fa-chart-line text-appPink w-5 text-center"></i> My Performance</button>
+                <button onclick="toggleSidebar(); switchTab('calendar')" class="w-full text-left p-3.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-900 dark:text-white font-medium flex items-center gap-4 transition-colors"><i class="fa-solid fa-calendar-days text-appPink w-5 text-center"></i> Class Timeline</button>
+                <hr class="border-gray-200 dark:border-gray-800 my-2">
+                <button onclick="reloadApp()" class="w-full text-left p-3.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-900 dark:text-white font-medium flex items-center gap-4 transition-colors"><i class="fa-solid fa-rotate-right text-appPink w-5 text-center"></i> Refresh Data</button>
+                <button onclick="shareApp()" class="w-full text-left p-3.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-900 dark:text-white font-medium flex items-center gap-4 transition-colors"><i class="fa-solid fa-share-nodes text-appPink w-5 text-center"></i> Share App</button>
+            </div>
+            <div class="p-4 border-t border-gray-200 dark:border-gray-800 text-xs text-textMutedLight dark:text-textMuted text-center bg-gray-50 dark:bg-[#121212]">
+                UDAYAGIRI Learning App<br>Version 4.0.0 (Supabase Edition)
+            </div>
+        </div>
+        <div id="sidebar-overlay" onclick="toggleSidebar()" class="absolute inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-sm z-[90] hidden opacity-0 transition-opacity"></div>
+
+        <!-- Header -->
+        <header class="pt-8 pb-4 px-5 flex justify-between items-center bg-appBgLight dark:bg-appBg z-10 shrink-0 border-b border-gray-200 dark:border-gray-800/50 transition-colors">
+            <div class="flex items-center gap-3">
+                <button id="btn-back" onclick="goBack()" class="hidden text-gray-900 dark:text-white text-xl pr-2"><i class="fa-solid fa-arrow-left"></i></button>
+                <div class="flex items-center gap-3" id="main-header-content">
+                    <i class="fa-solid fa-bars text-xl text-gray-900 dark:text-white/90 cursor-pointer hover:text-appPink transition-colors mr-1" id="menu-icon" onclick="toggleSidebar()"></i>
+                    <img src="https://res.cloudinary.com/dygxni81n/image/upload/v1781399677/file_0000000016d0720b90d59b1433db483e_hhq2p2.png" alt="Logo" class="w-8 h-8 rounded-full border border-appPink/30 object-cover shadow-sm hidden sm:block">
+                    <h1 id="header-title" class="text-lg font-bold text-gray-900 dark:text-white tracking-wide truncate max-w-[200px] md:max-w-none">MHT CET <span class="text-appPink text-sm font-semibold" id="header-class-badge"></span></h1>
+                </div>
+            </div>
+            <div class="flex gap-4 text-xl text-gray-900 dark:text-white/90 shrink-0">
+                <i class="fa-solid fa-trophy hover:text-appPink transition-colors cursor-pointer text-yellow-500" onclick="switchTab('leaderboard')"></i>
+                <div class="relative cursor-pointer hover:text-appPink transition-colors" onclick="switchTab('notifications')">
+                    <i class="fa-regular fa-bell"></i>
+                    <span class="absolute top-0 right-0 w-2 h-2 bg-appPink rounded-full border border-white dark:border-appBg"></span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic Views Area -->
+        <div class="flex-1 overflow-hidden relative">
+            
+            <!-- VIEW: HOME (Dashboard) -->
+            <main id="view-home" class="h-full overflow-y-auto hide-scrollbar pb-6 app-view fade-in">
+                <!-- Greeting Card -->
+                <div class="mx-5 mt-4 p-5 rounded-3xl bg-gradient-to-br from-indigo-500 to-purple-600 dark:from-[#2a1738] dark:to-appCard relative overflow-hidden shadow-xl shadow-indigo-200 dark:shadow-none max-w-4xl xl:mx-auto">
+                    <div class="relative z-10">
+                        <h2 class="text-xl font-bold text-white mb-1">Hello, <span id="greeting-name">Student</span> <span class="text-yellow-400">👋</span></h2>
+                        <p class="text-xs text-indigo-100 dark:text-gray-400 mb-4">Access all your study materials here.</p>
+                        
+                        <div class="flex gap-6 text-left items-center">
+                            <div>
+                                <div class="text-xs text-indigo-200 dark:text-appPink mb-1 flex items-center gap-1.5"><i class="fa-solid fa-layer-group text-[10px]"></i> Materials</div>
+                                <div class="font-bold text-2xl text-white" id="stat-total">0</div>
+                            </div>
+                            <div class="w-px h-10 bg-white/20 dark:bg-white/10 my-auto"></div>
+                            <div>
+                                <div class="text-xs text-indigo-200 dark:text-appPink mb-1 flex items-center gap-1.5"><i class="fa-solid fa-star text-[10px]"></i> My XP Level</div>
+                                <div class="font-bold text-2xl text-white flex items-center gap-2"><span id="home-xp-display">0</span> <i class="fa-solid fa-bolt text-yellow-400 text-sm"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="absolute right-0 top-0 bottom-0 w-28 bg-white/10 dark:bg-gradient-to-l dark:from-[#361e47] dark:to-transparent flex flex-col items-center justify-center border-l border-white/20 dark:border-white/5 cursor-pointer hover:bg-white/20 transition-colors backdrop-blur-sm" onclick="switchTab('notes')">
+                        <img src="https://res.cloudinary.com/dygxni81n/image/upload/v1781399677/file_0000000016d0720b90d59b1433db483e_hhq2p2.png" alt="Materials Logo" class="w-12 h-12 rounded-full border-2 border-white/40 dark:border-appPink/40 object-cover shadow-lg mb-1">
+                        <div class="text-[10px] text-center font-bold text-white mt-1">Materials</div>
+                    </div>
+                </div>
+
+                <!-- Geolocation Attendance Banner -->
+                <div class="mx-5 mt-5 bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800 rounded-2xl p-4 flex flex-row items-center justify-between shadow-sm max-w-4xl xl:mx-auto">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 bg-green-100 dark:bg-green-500/20 text-green-600 dark:text-green-500 rounded-xl flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-location-dot"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-gray-900 dark:text-white text-sm">Daily Attendance</h3>
+                            <p class="text-[10px] text-textMutedLight dark:text-textMuted leading-tight mt-0.5">Earn 50 XP (Must be at tuition within 100m)</p>
+                        </div>
+                    </div>
+                    <button onclick="markAttendance()" class="px-4 py-2.5 bg-appPink hover:bg-appPinkDark text-white text-xs font-bold rounded-xl shadow-md transition-colors shrink-0 whitespace-nowrap">Mark Present</button>
+                </div>
+
+                <!-- Quick Access Grid -->
+                <div class="px-5 mt-6 max-w-4xl xl:mx-auto">
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Quick Access</h3>
+                    <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-y-6 gap-x-2">
+                        <div class="flex flex-col items-center gap-2 cursor-pointer group" onclick="switchTab('live')">
+                            <div class="w-14 h-14 rounded-2xl bg-white dark:bg-appCard shadow-sm border border-gray-100 dark:border-transparent flex items-center justify-center text-appPink text-xl group-hover:bg-gray-50 dark:group-hover:bg-[#2a1738] transition-colors"><i class="fa-solid fa-tv"></i></div>
+                            <span class="text-[10px] text-gray-600 dark:text-gray-400 font-medium whitespace-nowrap">Live Classes</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-2 cursor-pointer group" onclick="switchTab('tests')">
+                            <div class="w-14 h-14 rounded-2xl bg-white dark:bg-appCard shadow-sm border border-gray-100 dark:border-transparent flex items-center justify-center text-appPink text-xl group-hover:bg-gray-50 dark:group-hover:bg-[#2a1738] transition-colors"><i class="fa-solid fa-file-pen"></i></div>
+                            <span class="text-[10px] text-gray-600 dark:text-gray-400 font-medium whitespace-nowrap">Tests</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-2 cursor-pointer group" onclick="switchTab('notes')">
+                            <div class="w-14 h-14 rounded-2xl bg-purple-50 dark:bg-[#2a1738] border border-purple-200 dark:border-appPink/30 flex items-center justify-center text-purple-600 dark:text-appPink text-xl shadow-sm"><i class="fa-solid fa-book"></i></div>
+                            <span class="text-[10px] text-gray-900 dark:text-white font-medium whitespace-nowrap">Notes</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-2 cursor-pointer group" onclick="switchTab('pyq')">
+                            <div class="w-14 h-14 rounded-2xl bg-white dark:bg-appCard shadow-sm border border-gray-100 dark:border-transparent flex items-center justify-center text-appPink text-xl group-hover:bg-gray-50 dark:group-hover:bg-[#2a1738] transition-colors"><i class="fa-solid fa-bullseye"></i></div>
+                            <span class="text-[10px] text-gray-600 dark:text-gray-400 font-medium whitespace-nowrap">PYQ Bank</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-2 cursor-pointer group" onclick="switchTab('practice')">
+                            <div class="w-14 h-14 rounded-2xl bg-white dark:bg-appCard shadow-sm border border-gray-100 dark:border-transparent flex items-center justify-center text-appPink text-xl group-hover:bg-gray-50 dark:group-hover:bg-[#2a1738] transition-colors"><i class="fa-solid fa-crosshairs"></i></div>
+                            <span class="text-[10px] text-gray-600 dark:text-gray-400 font-medium whitespace-nowrap">Practice</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-2 cursor-pointer group" onclick="switchTab('formula')">
+                            <div class="w-14 h-14 rounded-2xl bg-white dark:bg-appCard shadow-sm border border-gray-100 dark:border-transparent flex items-center justify-center text-appPink text-xl group-hover:bg-gray-50 dark:group-hover:bg-[#2a1738] transition-colors"><i class="fa-solid fa-file-lines"></i></div>
+                            <span class="text-[10px] text-gray-600 dark:text-gray-400 font-medium whitespace-nowrap">Formula Sheet</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-2 cursor-pointer group" onclick="switchTab('mindmaps')">
+                            <div class="w-14 h-14 rounded-2xl bg-white dark:bg-appCard shadow-sm border border-gray-100 dark:border-transparent flex items-center justify-center text-appPink text-xl group-hover:bg-gray-50 dark:group-hover:bg-[#2a1738] transition-colors"><i class="fa-solid fa-network-wired"></i></div>
+                            <span class="text-[10px] text-gray-600 dark:text-gray-400 font-medium whitespace-nowrap">Mind Maps</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-2 cursor-pointer group" onclick="switchTab('calendar')">
+                            <div class="w-14 h-14 rounded-2xl bg-white dark:bg-appCard shadow-sm border border-gray-100 dark:border-transparent flex items-center justify-center text-appPink text-xl group-hover:bg-gray-50 dark:group-hover:bg-[#2a1738] transition-colors"><i class="fa-solid fa-calendar-days"></i></div>
+                            <span class="text-[10px] text-appPink font-bold whitespace-nowrap">Timeline</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 max-w-4xl xl:mx-auto">
+                    <div class="px-5 flex justify-between items-end mb-4">
+                        <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Recently Added</h3>
+                    </div>
+                    <div class="flex overflow-x-auto hide-scrollbar px-5 gap-4 pb-2" id="home-recent-list"></div>
+                </div>
+            </main>
+
+            <!-- VIEW: CHAT & DOUBTS -->
+            <main id="view-chat" class="h-full overflow-y-auto hide-scrollbar pb-24 app-view hidden fade-in px-5 max-w-3xl mx-auto w-full relative flex flex-col bg-gray-50 dark:bg-[#0c0d14]">
+                <div class="sticky top-0 bg-gray-50/90 dark:bg-[#0c0d14]/90 backdrop-blur-md z-10 py-4 border-b border-gray-200 dark:border-gray-800">
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Class Doubts & Chat</h2>
+                    <p class="text-xs text-textMutedLight dark:text-textMuted">Ask questions and share images</p>
+                </div>
+                
+                <div id="chat-messages" class="flex-1 overflow-y-auto flex flex-col gap-4 py-4 hide-scrollbar">
+                    <div class="text-center py-10 text-gray-500"><i class="fa-solid fa-spinner fa-spin"></i> Loading chats...</div>
+                </div>
+
+                <div class="fixed bottom-[75px] left-0 w-full px-4 max-w-3xl left-1/2 -translate-x-1/2 z-20">
+                    <div class="bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800 rounded-2xl p-2 flex items-end gap-2 shadow-2xl">
+                        <label class="shrink-0 w-10 h-10 flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-xl cursor-pointer text-gray-500 hover:text-appPink transition-colors">
+                            <i class="fa-solid fa-image"></i>
+                            <input type="file" id="chat-image-input" accept="image/*" class="hidden" onchange="handleChatImageSelect(event)">
+                        </label>
+                        <textarea id="chat-input" rows="1" placeholder="Type a message..." class="flex-1 bg-transparent border-none outline-none text-sm text-gray-900 dark:text-white resize-none py-2.5 max-h-24 hide-scrollbar"></textarea>
+                        <button onclick="sendChatMessage()" class="shrink-0 w-10 h-10 flex items-center justify-center bg-appPink hover:bg-appPinkDark text-white rounded-xl shadow-md transition-colors">
+                            <i class="fa-solid fa-paper-plane text-sm"></i>
+                        </button>
+                    </div>
+                    <!-- Image Preview Overlay -->
+                    <div id="image-preview-container" class="hidden absolute bottom-[70px] left-6 bg-white dark:bg-appCard p-2 rounded-xl shadow-xl border border-gray-200 dark:border-gray-800">
+                        <img id="chat-image-preview" class="w-20 h-20 object-cover rounded-lg">
+                        <button onclick="clearChatImage()" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs shadow-md hover:bg-red-600 transition-colors"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+            </main>
+
+            <!-- VIEW: LEADERBOARD -->
+            <main id="view-leaderboard" class="h-full overflow-y-auto hide-scrollbar pb-6 app-view hidden fade-in px-5 max-w-3xl mx-auto w-full">
+                <div class="flex flex-col items-center mt-6 mb-6">
+                    <div class="w-20 h-20 bg-yellow-100 dark:bg-yellow-500/20 rounded-full flex items-center justify-center text-yellow-500 text-4xl mb-3 shadow-lg">
+                        <i class="fa-solid fa-crown"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Top Learners</h2>
+                    <p class="text-sm text-gray-500 dark:text-textMuted mt-1">Earn XP by attending classes and reading materials.</p>
+                </div>
+                <div class="bg-white dark:bg-appCard rounded-3xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden" id="leaderboard-list">
+                    <div class="text-center py-10 text-gray-500"><i class="fa-solid fa-spinner fa-spin"></i> Fetching Ranks...</div>
+                </div>
+            </main>
+
+            <!-- VIEW: CALENDAR TIMELINE -->
+            <main id="view-calendar" class="h-full overflow-y-auto hide-scrollbar pb-6 app-view hidden fade-in flex-col max-w-5xl mx-auto w-full">
+                <div class="bg-white dark:bg-appCard border-b border-gray-200 dark:border-gray-800 shrink-0 px-5 py-4">
+                    <h3 class="text-gray-900 dark:text-white font-bold text-sm mb-1">Class Timeline</h3>
+                    <p class="text-xs text-textMutedLight dark:text-textMuted mb-4">See what was taught on any given day</p>
+                    <div class="flex overflow-x-auto hide-scrollbar gap-3 pb-2" id="calendar-date-strip"></div>
+                </div>
+                <div class="flex-1 overflow-y-auto hide-scrollbar px-5 pt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 content-start" id="calendar-content-list"></div>
+            </main>
+
+            <!-- VIEW: CATEGORY SUBJECTS -->
+            <main id="view-category-subjects" class="h-full overflow-y-auto hide-scrollbar pb-6 app-view hidden fade-in px-5 max-w-5xl mx-auto w-full">
+                <div class="flex items-center gap-3 mb-6 mt-4">
+                    <div class="flex-1 bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-3 flex items-center gap-3 focus-within:border-appPink shadow-sm transition-colors">
+                        <i class="fa-solid fa-magnifying-glass text-textMutedLight dark:text-textMuted text-sm"></i>
+                        <input type="text" placeholder="Search subjects..." class="bg-transparent border-none outline-none text-sm text-gray-900 dark:text-white w-full placeholder-gray-400 dark:placeholder-textMuted">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="subject-list"></div>
+            </main>
+
+            <!-- VIEW: SUBJECT DETAIL -->
+            <main id="view-subject-detail" class="h-full overflow-y-auto hide-scrollbar pb-6 app-view hidden slide-in-right flex-col max-w-5xl mx-auto w-full">
+                <div class="px-5 flex items-center gap-4 mb-4 mt-4">
+                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shadow-lg shrink-0" id="detail-subj-icon-container">
+                        <i class="fa-solid fa-atom text-white" id="detail-subj-icon"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-gray-900 dark:text-white leading-tight" id="detail-subj-title">Physics Items</h2>
+                        <p class="text-xs text-textMutedLight dark:text-textMuted mt-0.5" id="detail-subj-count">0 Items</p>
+                    </div>
+                </div>
+                <div class="px-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 content-start flex-1 overflow-y-auto hide-scrollbar" id="detail-pdf-list"></div>
+            </main>
+
+            <!-- VIEW: SAVED ITEMS -->
+            <main id="view-saved" class="h-full overflow-y-auto hide-scrollbar pb-6 app-view hidden fade-in px-5 max-w-5xl mx-auto w-full">
+                <h2 class="text-lg font-bold text-gray-900 dark:text-white mt-4 mb-4">Saved Materials</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 content-start" id="saved-list-container"></div>
+            </main>
+
+            <!-- VIEW: MY PERFORMANCE -->
+            <main id="view-performance" class="h-full overflow-y-auto hide-scrollbar pb-6 app-view hidden fade-in px-5 max-w-3xl mx-auto w-full">
+                <h2 class="text-lg font-bold text-gray-900 dark:text-white mt-4 mb-6">My Performance</h2>
+                
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+                    <div class="bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800 rounded-2xl p-4 text-center shadow-sm">
+                        <div class="text-3xl font-black text-gray-900 dark:text-white" id="perf-tests-taken">0</div>
+                        <div class="text-[10px] text-textMutedLight dark:text-textMuted uppercase tracking-wider font-bold mt-1">Tests Taken</div>
+                    </div>
+                    <div class="bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800 rounded-2xl p-4 text-center shadow-sm">
+                        <div class="text-3xl font-black text-appPink" id="perf-avg-score">0%</div>
+                        <div class="text-[10px] text-textMutedLight dark:text-textMuted uppercase tracking-wider font-bold mt-1">Completion %</div>
+                    </div>
+                    <div class="bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800 rounded-2xl p-4 text-center shadow-sm">
+                        <div class="text-3xl font-black text-blue-500 dark:text-blue-400" id="perf-materials-read">0</div>
+                        <div class="text-[10px] text-textMutedLight dark:text-textMuted uppercase tracking-wider font-bold mt-1">Materials Read</div>
+                    </div>
+                </div>
+
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-3">Subject Wise Progress</h3>
+                <div class="space-y-5 bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-8 shadow-sm" id="perf-subject-mastery"></div>
+            </main>
+
+            <!-- VIEW: PROFILE -->
+            <main id="view-profile" class="h-full overflow-y-auto hide-scrollbar pb-6 app-view hidden fade-in px-5 w-full">
+                <div class="flex flex-col items-center mt-8 mb-8">
+                    <div class="w-24 h-24 rounded-full border-4 border-white dark:border-appCard shadow-lg bg-purple-100 dark:bg-[#2a1738] flex items-center justify-center mb-4">
+                        <i class="fa-solid fa-user-graduate text-4xl text-appPink"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white" id="profile-name">Student Name</h2>
+                    <p class="text-sm text-appPink font-medium mt-1"><span id="profile-class-badge">Class --</span></p>
+                    <p class="text-xs text-textMutedLight dark:text-textMuted mt-1" id="profile-phone">+91 ----------</p>
+                    <div class="mt-4 bg-yellow-100 dark:bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 px-4 py-1.5 rounded-full font-bold text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-bolt"></i> <span id="profile-xp-display">0 XP</span>
+                    </div>
+                </div>
+                
+                <div class="space-y-3 w-full max-w-lg mx-auto">
+                    <button onclick="switchTab('saved')" class="w-full bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700 p-4 rounded-xl flex items-center justify-between text-gray-900 dark:text-white transition-colors shadow-sm">
+                        <div class="flex items-center gap-3"><i class="fa-solid fa-bookmark text-appPink w-5 text-center"></i> Saved Items</div>
+                        <i class="fa-solid fa-chevron-right text-gray-400 text-xs"></i>
+                    </button>
+                    <button onclick="switchTab('performance')" class="w-full bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700 p-4 rounded-xl flex items-center justify-between text-gray-900 dark:text-white transition-colors shadow-sm">
+                        <div class="flex items-center gap-3"><i class="fa-solid fa-chart-line text-appPink w-5 text-center"></i> My Performance</div>
+                        <i class="fa-solid fa-chevron-right text-gray-400 text-xs"></i>
+                    </button>
+                    <button onclick="switchTab('leaderboard')" class="w-full bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700 p-4 rounded-xl flex items-center justify-between text-gray-900 dark:text-white transition-colors shadow-sm">
+                        <div class="flex items-center gap-3"><i class="fa-solid fa-trophy text-appPink w-5 text-center"></i> Leaderboard Ranking</div>
+                        <i class="fa-solid fa-chevron-right text-gray-400 text-xs"></i>
+                    </button>
+                    <button onclick="logoutApp()" class="w-full bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 hover:border-red-300 dark:hover:border-red-500/30 p-4 rounded-xl flex items-center justify-between text-red-600 dark:text-red-400 transition-colors shadow-sm mt-8">
+                        <div class="flex items-center gap-3 font-bold"><i class="fa-solid fa-arrow-right-from-bracket w-5 text-center"></i> Logout</div>
+                    </button>
+                </div>
+            </main>
+
+            <!-- VIEW: NOTIFICATIONS -->
+            <main id="view-notifications" class="h-full overflow-y-auto hide-scrollbar pb-6 app-view hidden fade-in px-5 w-full max-w-3xl mx-auto">
+                <div class="mt-4 space-y-3">
+                    <div class="bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800 rounded-2xl p-4 flex gap-4 items-start shadow-sm">
+                        <div class="w-10 h-10 rounded-full bg-appPink/10 text-appPink flex items-center justify-center shrink-0"><i class="fa-solid fa-hand-wave"></i></div>
+                        <div>
+                            <h4 class="text-sm font-bold text-gray-900 dark:text-white">Welcome to MHT CET App!</h4>
+                            <p class="text-xs text-textMutedLight dark:text-textMuted mt-1">We are thrilled to have you here. Start exploring your notes, classes and chat with your peers.</p>
+                            <span class="text-[10px] text-gray-400 dark:text-gray-500 mt-2 block">System Message</span>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+        </div>
+
+        <!-- Bottom Navigation -->
+        <nav class="shrink-0 h-[70px] bg-white dark:bg-[#0c0d14] border-t border-gray-200 dark:border-gray-800 flex items-center justify-between px-2 sm:justify-around z-20 pb-1 w-full relative shadow-[0_-5px_20px_rgba(0,0,0,0.05)] dark:shadow-none">
+            <button onclick="switchTab('home')" class="nav-btn active flex flex-col items-center gap-1 text-appPink w-14" data-tab="home">
+                <i class="fa-solid fa-house text-xl"></i>
+                <span class="text-[10px] font-medium mt-0.5">Home</span>
+            </button>
+            <button onclick="switchTab('tests')" class="nav-btn flex flex-col items-center gap-1 text-gray-400 dark:text-textMuted hover:text-gray-900 dark:hover:text-white w-14 transition-colors" data-tab="tests">
+                <i class="fa-solid fa-file-pen text-xl"></i>
+                <span class="text-[10px] font-medium mt-0.5">Tests</span>
+            </button>
+            <button onclick="switchTab('notes')" class="nav-btn flex flex-col items-center gap-1 text-gray-400 dark:text-textMuted hover:text-gray-900 dark:hover:text-white w-14 transition-colors" data-tab="notes">
+                <i class="fa-solid fa-book text-xl"></i>
+                <span class="text-[10px] font-medium mt-0.5">Notes</span>
+            </button>
+            <button onclick="switchTab('chat')" class="nav-btn flex flex-col items-center gap-1 text-gray-400 dark:text-textMuted hover:text-gray-900 dark:hover:text-white w-14 transition-colors relative" data-tab="chat">
+                <i class="fa-solid fa-comments text-xl"></i>
+                <span class="text-[10px] font-medium mt-0.5">Doubts</span>
+            </button>
+            <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center gap-1 text-gray-400 dark:text-textMuted hover:text-gray-900 dark:hover:text-white w-14 transition-colors" data-tab="profile">
+                <i class="fa-solid fa-user text-xl"></i>
+                <span class="text-[10px] font-medium mt-0.5">Profile</span>
+            </button>
+        </nav>
+
+        <!-- PDF & YouTube Embedded Preview Modal -->
+        <div id="modal-preview" class="hidden absolute inset-0 z-[80] bg-appBgLight dark:bg-appBg flex flex-col fade-in">
+            <div class="h-14 shrink-0 flex items-center justify-between px-4 bg-white dark:bg-appCard border-b border-gray-200 dark:border-gray-800 shadow-md relative z-20">
+                <div class="flex items-center gap-3 w-[80%]">
+                    <span id="preview-icon-wrapper"><i class="fa-solid fa-file-pdf text-appPink text-lg"></i></span>
+                    <h3 class="text-gray-900 dark:text-white font-bold text-sm truncate" id="preview-title">Document Preview</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openExternalPreviewLink()" title="Open externally" class="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-textMuted hover:text-gray-900 dark:hover:text-white transition-colors">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                    </button>
+                    <button onclick="closePreview()" class="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-textMuted hover:text-gray-900 dark:hover:text-white transition-colors">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="flex-1 w-full relative bg-gray-100 dark:bg-[#12131a]">
+                <div id="preview-loader" class="absolute inset-0 flex flex-col items-center justify-center text-appPink z-0">
+                    <i class="fa-solid fa-spinner fa-spin text-3xl mb-3"></i>
+                    <p class="text-xs text-gray-500 dark:text-textMuted">Loading preview...</p>
+                </div>
+                <iframe id="preview-iframe" class="w-full h-full border-none z-10 relative bg-transparent" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen onload="document.getElementById('preview-loader').classList.add('hidden')"></iframe>
+            </div>
+        </div>
+
+        <!-- Zoom Meeting Info Popup Modal -->
+        <div id="modal-zoom" class="hidden absolute inset-0 z-[85] bg-black/40 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center px-6">
+            <div class="bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800 w-full max-w-sm rounded-3xl p-6 shadow-2xl fade-in text-center relative">
+                <div class="w-16 h-16 bg-[#2D8CFF]/10 rounded-2xl flex items-center justify-center mx-auto mb-4 text-[#2D8CFF] text-3xl">
+                    <i class="fa-solid fa-video"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-1" id="zoom-topic">Live Class</h3>
+                <p class="text-xs text-textMutedLight dark:text-textMuted mb-6" id="zoom-subject">Subject Info</p>
+
+                <div class="bg-gray-50 dark:bg-[#090a10] border border-gray-200 dark:border-gray-800 rounded-2xl p-4 space-y-3 text-left mb-6 font-mono text-xs">
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 dark:text-textMuted">Meeting ID:</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-gray-900 dark:text-white font-bold" id="zoom-id">--- --- ----</span>
+                            <button onclick="copyToClipboard('zoom-id')" class="text-appPink hover:text-gray-900 dark:hover:text-white p-1"><i class="fa-regular fa-copy"></i></button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 dark:text-textMuted">Passcode:</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-gray-900 dark:text-white font-bold" id="zoom-passcode">------</span>
+                            <button onclick="copyToClipboard('zoom-passcode')" class="text-appPink hover:text-gray-900 dark:hover:text-white p-1"><i class="fa-regular fa-copy"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="closeZoomModal()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-900 dark:text-white rounded-xl font-bold transition-all">Cancel</button>
+                    <a id="zoom-join-btn" href="#" target="_blank" class="flex-1 py-3 bg-[#2D8CFF] hover:bg-[#1a75e8] text-white rounded-xl font-bold shadow-lg shadow-[#2D8CFF]/20 transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-circle-play"></i> Join Zoom
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="absolute top-4 left-1/2 -translate-x-1/2 z-[110] px-4 py-2.5 rounded-full bg-gray-900 dark:bg-appCard border border-gray-800 dark:border-gray-700 shadow-2xl text-sm font-medium text-white flex items-center gap-2 transition-all duration-300 opacity-0 pointer-events-none translate-y-[-20px] max-w-xs w-max">
+            <i class="fa-solid fa-circle-check text-appPink" id="toast-icon"></i>
+            <span id="toast-msg" class="truncate">Success</span>
+        </div>
+
+    </div>
+
+    <!-- ONBOARDING REGISTRATION MODAL -->
+    <div id="modal-onboarding" class="absolute inset-0 z-[200] bg-appBgLight dark:bg-appBg flex flex-col justify-center items-center px-6 hidden">
+        <div class="bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800 w-full max-w-md rounded-3xl p-8 shadow-2xl fade-in text-center">
+            <img src="https://res.cloudinary.com/dygxni81n/image/upload/v1781399677/file_0000000016d0720b90d59b1433db483e_hhq2p2.png" alt="Logo" class="w-20 h-20 mx-auto rounded-full border-4 border-white dark:border-appCard shadow-xl object-cover mb-4">
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-1">UDAYAGIRI ACADEMY</h2>
+            <p class="text-sm text-textMutedLight dark:text-textMuted mb-8">Enter your registered mobile number to continue learning. Your progress will be restored automatically.</p>
+            
+            <form id="onboarding-form" onsubmit="registerStudent(event)" class="space-y-4 text-left">
+                <div>
+                    <label class="block text-xs font-semibold text-textMutedLight dark:text-textMuted mb-1 ml-1">Full Name</label>
+                    <input type="text" id="reg-name" placeholder="Enter your name" class="form-input" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-textMutedLight dark:text-textMuted mb-1 ml-1">Phone Number</label>
+                    <input type="tel" id="reg-phone" placeholder="10-digit mobile number" pattern="[0-9]{10}" class="form-input" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-textMutedLight dark:text-textMuted mb-1 ml-1">Select Class</label>
+                    <select id="reg-class" class="form-input appearance-none bg-[url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%238b8d9c\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3e%3cpolyline points=\'6 9 12 15 18 9\'%3e%3c/polyline%3e%3c/svg%3e')] bg-no-repeat bg-[position:right_1rem_center] bg-[length:1em]" required>
+                        <option value="" disabled selected>Choose your class</option>
+                        <option value="8">Class 8</option>
+                        <option value="9">Class 9</option>
+                        <option value="10">Class 10</option>
+                        <option value="11">Class 11</option>
+                        <option value="12">Class 12</option>
+                    </select>
+                </div>
+                
+                <button type="submit" id="btn-register" class="w-full mt-4 bg-appPink hover:bg-appPinkDark text-white font-bold py-4 rounded-xl transition-all shadow-lg shadow-appPink/20 text-sm">
+                    Start Learning
+                </button>
+            </form>
+        </div>
+    </div>
+
+
+    <script>
+        // --- SAFE SCRIPT EXECUTION ENVIRONMENT ---
+        let supabase = null;
+        
+        // Wait for Supabase to exist or fail gracefully
+        try {
+            if (typeof window.supabase !== 'undefined') {
+                const supabaseUrl = 'https://kwqlrxjvxyxajfhkuajj.supabase.co';
+                const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3cWxyeGp2eHl4YWpmaGt1YWpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MzA3NjcsImV4cCI6MjA5NzAwNjc2N30.rN24yvnTZbkqcJZBgDzqpN3Pt_ANhl_R-RyRIPf1Wso';
+                supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+            }
+        } catch(e) {
+            console.error("Supabase failed to initialize", e);
+        }
+
+        const TARGET_COORDS = { lat: 19.8762, lng: 75.3433 }; 
+        const XP_ATTENDANCE = 50;
+        const XP_PDF_READ = 10;
+        const XP_LECTURE = 15;
+
+        // --- APP STATE & LOCAL STORAGE ---
+        const state = {
+            currentTab: 'home',
+            currentCategory: 'notes', 
+            selectedSubject: null,
+            selectedCalendarDate: null, 
+            activePreviewLink: null,
+            allMaterials: [],
+            allChats: []
+        };
+
+        // SAFELY RETRIEVE LOCAL STORAGE (Fixes blanking from JSON errors)
+        let currentUser = null;
+        try {
+            currentUser = JSON.parse(localStorage.getItem('studentData')) || null;
+        } catch (e) {
+            console.warn("Cleared corrupted user data from local storage.");
+            localStorage.removeItem('studentData');
+            currentUser = null;
+        }
+
+        let allUsersData = []; 
+        let savedItems = [];
+        let completedItems = [];
+        let pendingChatImage = null;
+        let subscriptionsActive = false;
+
+        // Safely parse JSON properties out of DB that might be jsonb arrays
+        const parseJSONSafe = (val) => {
+            if (typeof val === 'string') {
+                try { return JSON.parse(val) || []; } catch(e) { return []; }
+            }
+            if (Array.isArray(val)) return val;
+            return [];
+        };
+
+        const toggleThemeMode = () => {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            try { localStorage.setItem('theme', isDark ? 'dark' : 'light'); } catch(e) {}
+            document.getElementById('theme-toggle').checked = isDark;
+        };
+
+        const initThemeUI = () => {
+            const isDark = document.documentElement.classList.contains('dark');
+            const toggle = document.getElementById('theme-toggle');
+            if(toggle) toggle.checked = isDark;
+        };
+
+        const subjectMeta = {
+            "Physics": { icon: "fa-atom", color: "bg-[#4834df] text-white" },
+            "Chemistry": { icon: "fa-flask", color: "bg-[#e84393] text-white" },
+            "Mathematics": { icon: "fa-superscript", color: "bg-[#6c5ce7] text-white" },
+            "Biology": { icon: "fa-leaf", color: "bg-[#d63031] text-white" },
+            "Inorganic Chemistry": { icon: "fa-cubes", color: "bg-[#8e44ad] text-white" },
+            "Organic Chemistry": { icon: "fa-hexagon-nodes", color: "bg-[#c0392b] text-white" },
+            "Full Syllabus": { icon: "fa-book-open-reader", color: "bg-[#f39c12] text-white" }
+        };
+
+        const categoryMeta = {
+            "notes": { title: "Notes", icon: "fa-book" },
+            "live": { title: "Live Classes", icon: "fa-tv" },
+            "tests": { title: "Mock Tests", icon: "fa-file-pen" },
+            "pyq": { title: "PYQ Bank", icon: "fa-bullseye" },
+            "practice": { title: "Practice Sets", icon: "fa-crosshairs" },
+            "formula": { title: "Formula Sheets", icon: "fa-file-lines" },
+            "mindmaps": { title: "Mind Maps", icon: "fa-network-wired" },
+            "dpps": { title: "DPPs", icon: "fa-list-check" }
+        };
+
+        const categoriesWithSubjects = ['notes', 'live', 'tests', 'pyq', 'practice', 'formula', 'mindmaps', 'dpps'];
+        const fallbackMeta = { icon: "fa-folder", color: "bg-gray-500 text-white" };
+
+        const getLocalYMD = (dateObj) => {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        };
+
+        state.selectedCalendarDate = getLocalYMD(new Date());
+
+        const getSubjectImage = (subj) => {
+            if(!subj) return "https://images.unsplash.com/photo-1456406644174-8ddd4cd52a06?w=400&q=80";
+            if(subj.includes("Physics")) return "https://images.unsplash.com/photo-1636466497217-26a8cbeaf0aa?w=400&q=80";
+            if(subj.includes("Chem")) return "https://images.unsplash.com/photo-1532210317995-cc56d90141bf?w=400&q=80"; 
+            if(subj.includes("Math")) return "https://images.unsplash.com/photo-1509228468518-180dd4864904?w=400&q=80";
+            if(subj.includes("Bio")) return "https://images.unsplash.com/photo-1530026405186-ed1f139313f8?w=400&q=80";
+            return "https://images.unsplash.com/photo-1456406644174-8ddd4cd52a06?w=400&q=80";
+        };
+
+        // --- AUTHENTICATION & SUPABASE INIT ---
+        const initializeApp = () => {
+            // Failsafe for Supabase not loading (Adblockers / offline)
+            if (!supabase) {
+                document.getElementById('startup-error').classList.remove('hidden');
+                return;
+            }
+
+            initThemeUI();
+            
+            if (!currentUser) {
+                document.getElementById('modal-onboarding').classList.remove('hidden');
+                document.getElementById('app-wrapper').classList.add('hidden');
+            } else {
+                try {
+                    savedItems = currentUser.savedItems ? parseJSONSafe(currentUser.savedItems) : (parseJSONSafe(localStorage.getItem('mhtCetSavedItems')));
+                    completedItems = currentUser.completedItems ? parseJSONSafe(currentUser.completedItems) : (parseJSONSafe(localStorage.getItem('mhtCetCompletedItems')));
+                } catch(e) {
+                    savedItems = [];
+                    completedItems = [];
+                }
+                
+                applyUserData();
+                document.getElementById('modal-onboarding').classList.add('hidden');
+                document.getElementById('app-wrapper').classList.remove('hidden');
+                
+                fetchInitialData();
+                setupRealtimeSubscriptions();
+            }
+        };
+
+        const registerStudent = async (e) => {
+            e.preventDefault();
+            if(!supabase) return showToast("Database offline.", true);
+
+            const name = document.getElementById('reg-name').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const stdClass = document.getElementById('reg-class').value;
+
+            if(!name || !phone || !stdClass) return showToast('Please fill all fields', true);
+
+            const btn = document.getElementById('btn-register');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Loading...';
+            
+            try {
+                const { data, error } = await supabase
+                    .from('users')
+                    .upsert(
+                        { name: name, phone: phone, classSelection: stdClass }, 
+                        { onConflict: 'phone' } 
+                    )
+                    .select()
+                    .single();
+
+                if (error) throw error;
+
+                currentUser = data;
+                if(!currentUser.xp) currentUser.xp = 0;
+                if(!currentUser.savedItems) currentUser.savedItems = '[]';
+                if(!currentUser.completedItems) currentUser.completedItems = '[]';
+                
+                showToast('Welcome to the Academy!');
+                try { localStorage.setItem('studentData', JSON.stringify(currentUser)); } catch(err) {}
+                
+                document.getElementById('modal-onboarding').classList.add('hidden');
+                document.getElementById('app-wrapper').classList.remove('hidden');
+                initializeApp();
+
+            } catch(err) {
+                console.error(err);
+                showToast('Network error or phone number constraints failed.', true);
+                btn.innerHTML = 'Start Learning';
+            }
+        };
+
+        const logoutApp = () => {
+            try {
+                localStorage.removeItem('studentData');
+                localStorage.removeItem('mhtCetSavedItems');
+                localStorage.removeItem('mhtCetCompletedItems');
+            } catch(e) {}
+            window.location.reload();
+        }
+
+        const fetchInitialData = async () => {
+            if(!supabase) return;
+            const { data: materials } = await supabase.from('study_materials').select('*').order('created_at', { ascending: false });
+            if(materials) {
+                state.allMaterials = materials.map(item => ({
+                    id: item.id,
+                    topic: item.topic,
+                    subject: item.subject,
+                    category: item.category,
+                    linkType: item.content_type,
+                    code: item.content_type === 'youtube' ? item.youtube_url : (item.content_type === 'pdf' ? item.pdf_url : item.meeting_id),
+                    meetingId: item.meeting_id,
+                    passcode: item.meeting_passcode,
+                    timestamp: item.created_at ? new Date(item.created_at).getTime() : Date.now(),
+                    size: item.file_size_text
+                }));
+                renderHomeStats(); 
+                renderHomeRecents();
+                renderView(state.currentTab);
+            }
+            
+            const { data: users } = await supabase.from('users').select('*');
+            if(users) {
+                allUsersData = users;
+                if(state.currentTab === 'leaderboard') renderLeaderboard();
+            }
+
+            const { data: chats } = await supabase.from('chats').select('*').order('created_at', { ascending: true });
+            if(chats) {
+                state.allChats = chats;
+                if(state.currentTab === 'chat') renderChats();
+            }
+        };
+
+        const setupRealtimeSubscriptions = () => {
+            if(subscriptionsActive || !supabase) return;
+            subscriptionsActive = true;
+            
+            supabase.channel('public:chats')
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chats' }, payload => {
+                    state.allChats.push(payload.new);
+                    if (state.currentTab === 'chat') renderChats();
+                }).subscribe();
+
+            supabase.channel('public:users')
+                .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'users' }, payload => {
+                    const index = allUsersData.findIndex(u => u.phone === payload.new.phone);
+                    if(index !== -1) allUsersData[index] = payload.new;
+                    if(currentUser && currentUser.phone === payload.new.phone) {
+                        currentUser = payload.new;
+                        try { localStorage.setItem('studentData', JSON.stringify(currentUser)); } catch(e){}
+                        applyUserData();
+                    }
+                    if (state.currentTab === 'leaderboard') renderLeaderboard();
+                }).subscribe();
+                
+            supabase.channel('public:study_materials')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'study_materials' }, payload => {
+                    fetchInitialData(); 
+                }).subscribe();
+        };
+
+        const applyUserData = () => {
+            if(!currentUser) return;
+            const firstName = (currentUser.name || 'Student').split(' ')[0];
+            document.getElementById('greeting-name').innerText = firstName;
+            document.getElementById('header-class-badge').innerText = `Class ${currentUser.classSelection}`;
+            
+            const totalXP = currentUser.xp || 0;
+            document.getElementById('home-xp-display').innerText = totalXP;
+            
+            document.getElementById('profile-name').innerText = currentUser.name || 'Student Name';
+            document.getElementById('profile-class-badge').innerText = `Class ${currentUser.classSelection}`;
+            document.getElementById('profile-phone').innerText = `+91 ${currentUser.phone}`;
+            document.getElementById('profile-xp-display').innerText = `${totalXP} XP`;
+        };
+
+        const addGamificationXP = async (amount, reason) => {
+            if(!currentUser || !currentUser.phone || !supabase) return;
+            const newXP = (currentUser.xp || 0) + amount;
+            currentUser.xp = newXP;
+            applyUserData(); 
+            try {
+                await supabase.from('users').update({ xp: newXP }).eq('phone', currentUser.phone);
+                showToast(`+${amount} XP (${reason})`);
+            } catch(e) { console.error("XP update failed", e); }
+        };
+
+        const syncProgressArraysToDB = async () => {
+            if(!currentUser || !currentUser.phone || !supabase) return;
+            try {
+                const sv = JSON.stringify(savedItems);
+                const cp = JSON.stringify(completedItems);
+                currentUser.savedItems = sv;
+                currentUser.completedItems = cp;
+                await supabase.from('users').update({
+                    savedItems: sv,
+                    completedItems: cp
+                }).eq('phone', currentUser.phone);
+            } catch(e) { console.error("Sync failed", e); }
+        };
+
+
+        // --- SAFELY WRAPPED HISTORY API ROUTING ENGINE ---
+        // (Fixes Blank Screen if executed in a local file:/// environment)
+        const pushHistoryState = (view, payload = {}) => {
+            try {
+                history.pushState({ view, ...payload }, "", "");
+            } catch (error) {
+                console.warn("History API blocked in this environment (likely a local file execution).");
+            }
+        };
+
+        window.addEventListener('popstate', (event) => {
+            if (event.state && event.state.view) renderView(event.state.view, event.state);
+            else renderView('home', {});
+        });
+
+        const renderView = (view, payload = {}) => {
+            state.currentTab = view;
+            
+            // Fixed Navigation Active Tracking 
+            const activeNav = ['category-subjects', 'subject-detail'].includes(view) ? (payload.category || state.currentCategory) : view;
+            
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isMatch = btn.dataset.tab === activeNav;
+                btn.classList.toggle('text-appPink', isMatch);
+                btn.classList.remove('text-gray-900', 'dark:text-white', 'text-gray-400', 'dark:text-textMuted');
+                if(!isMatch) btn.classList.add('text-gray-400', 'dark:text-textMuted');
+            });
+
+            document.querySelectorAll('.app-view').forEach(v => v.classList.add('hidden'));
+
+            const backBtn = document.getElementById('btn-back');
+            const menuIcon = document.getElementById('menu-icon');
+            const titleEl = document.getElementById('header-title');
+            
+            const defaultHeaderClass = currentUser ? `Class ${currentUser.classSelection}` : `Student`;
+
+            if (view === 'home') {
+                document.getElementById('view-home').classList.remove('hidden');
+                backBtn.classList.add('hidden');
+                menuIcon.classList.remove('hidden');
+                titleEl.innerHTML = `MHT CET <span class="text-appPink text-sm font-semibold">${defaultHeaderClass}</span>`;
+            } 
+            else if (view === 'profile') {
+                document.getElementById('view-profile').classList.remove('hidden');
+                backBtn.classList.remove('hidden');
+                menuIcon.classList.add('hidden');
+                titleEl.innerHTML = 'My Profile';
+            }
+            else if (view === 'chat') {
+                document.getElementById('view-chat').classList.remove('hidden');
+                backBtn.classList.add('hidden');
+                menuIcon.classList.remove('hidden');
+                titleEl.innerHTML = 'Doubt Forum';
+                renderChats();
+            }
+            else if (view === 'calendar') {
+                document.getElementById('view-calendar').classList.remove('hidden');
+                backBtn.classList.remove('hidden');
+                menuIcon.classList.add('hidden');
+                titleEl.innerHTML = 'Study Timeline';
+                renderCalendarView();
+            }
+            else if (view === 'saved') {
+                document.getElementById('view-saved').classList.remove('hidden');
+                backBtn.classList.remove('hidden');
+                menuIcon.classList.add('hidden');
+                titleEl.innerHTML = 'Saved Items';
+                renderSavedItems();
+            }
+            else if (view === 'performance') {
+                document.getElementById('view-performance').classList.remove('hidden');
+                backBtn.classList.remove('hidden');
+                menuIcon.classList.add('hidden');
+                titleEl.innerHTML = 'My Performance';
+                renderPerformanceStats();
+            }
+            else if (view === 'leaderboard') {
+                document.getElementById('view-leaderboard').classList.remove('hidden');
+                backBtn.classList.remove('hidden');
+                menuIcon.classList.add('hidden');
+                titleEl.innerHTML = 'Leaderboard Ranking';
+                renderLeaderboard();
+            }
+            else if (view === 'notifications') {
+                document.getElementById('view-notifications').classList.remove('hidden');
+                backBtn.classList.remove('hidden');
+                menuIcon.classList.add('hidden');
+                titleEl.innerHTML = 'Notifications';
+            }
+            else if (view === 'category-subjects') {
+                state.currentCategory = payload.category || 'notes';
+                document.getElementById('view-category-subjects').classList.remove('hidden');
+                backBtn.classList.remove('hidden');
+                menuIcon.classList.add('hidden');
+                const catMeta = categoryMeta[state.currentCategory] || { title: state.currentCategory.toUpperCase() };
+                titleEl.innerHTML = catMeta.title;
+                renderCategorySubjects(state.currentCategory);
+            }
+            else if (view === 'subject-detail') {
+                state.currentCategory = payload.category;
+                state.selectedSubject = payload.subject;
+                document.getElementById('view-subject-detail').classList.remove('hidden');
+                backBtn.classList.remove('hidden');
+                menuIcon.classList.add('hidden');
+                titleEl.innerHTML = `${payload.subject}`;
+                renderSubjectDetail();
+            }
+        };
+
+        const switchTab = (tabId) => {
+            if (categoriesWithSubjects.includes(tabId)) {
+                pushHistoryState('category-subjects', { category: tabId });
+                renderView('category-subjects', { category: tabId });
+            } else {
+                pushHistoryState(tabId, {});
+                renderView(tabId, {});
+            }
+        };
+
+        const goBack = () => { window.history.back(); };
+
+        // --- SIDEBAR DRAWER ---
+        let sidebarOpen = false;
+        const toggleSidebar = () => {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            sidebarOpen = !sidebarOpen;
+            
+            if(sidebarOpen) {
+                overlay.classList.remove('hidden');
+                setTimeout(() => { overlay.classList.remove('opacity-0'); sidebar.classList.add('open'); }, 10);
+            } else {
+                sidebar.classList.remove('open');
+                overlay.classList.add('opacity-0');
+                setTimeout(() => { overlay.classList.add('hidden'); }, 300);
+            }
+        };
+
+        const reloadApp = () => {
+            toggleSidebar();
+            showToast("Fetching latest database entries...");
+            fetchInitialData().then(() => showToast("System fully updated"));
+        };
+
+        const shareApp = () => {
+            toggleSidebar();
+            if (navigator.share) {
+                navigator.share({ title: 'MHT CET Prep Hub', text: 'Explore detailed study maps, PDFs, classes & tests!', url: window.location.href })
+                .catch((err) => console.log('Sharing error', err));
+            } else {
+                try {
+                    navigator.clipboard.writeText(window.location.href);
+                    showToast("Link copied to clipboard!");
+                } catch(e) {}
+            }
+        };
+
+        // --- CHAT SYSTEM WITH PHOTO UPLOAD ---
+        const handleChatImageSelect = (event) => {
+            const file = event.target.files[0];
+            if(!file) return;
+            pendingChatImage = file;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('chat-image-preview').src = e.target.result;
+                document.getElementById('image-preview-container').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        };
+
+        const clearChatImage = () => {
+            pendingChatImage = null;
+            document.getElementById('chat-image-input').value = "";
+            document.getElementById('image-preview-container').classList.add('hidden');
+        };
+
+        const sendChatMessage = async () => {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            
+            if(!text && !pendingChatImage) return;
+            if(!supabase) return showToast("Cannot send message. Database offline.", true);
+            
+            let imageUrl = null;
+            input.value = ""; 
+            document.getElementById('image-preview-container').classList.add('hidden');
+            showToast("Sending message...");
+
+            try {
+                if(pendingChatImage) {
+                    const fileExt = pendingChatImage.name.split('.').pop();
+                    const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
+                    const { data, error } = await supabase.storage.from('chat_images').upload(fileName, pendingChatImage);
+                    if(error) throw error;
+                    const { data: publicUrlData } = supabase.storage.from('chat_images').getPublicUrl(fileName);
+                    imageUrl = publicUrlData.publicUrl;
+                    pendingChatImage = null;
+                }
+
+                const { error } = await supabase.from('chats').insert([{
+                    sender_name: currentUser.name,
+                    sender_phone: currentUser.phone,
+                    message: text,
+                    image_url: imageUrl
+                }]);
+                
+                if(error) throw error;
+
+            } catch(error) {
+                console.error(error);
+                showToast("Failed to send message", true);
+            }
+        };
+
+        const renderChats = () => {
+            const container = document.getElementById('chat-messages');
+            if(state.allChats.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 text-gray-500">No doubts posted yet. Be the first!</div>`;
+                return;
+            }
+            container.innerHTML = state.allChats.map(chat => {
+                const isMe = chat.sender_phone === currentUser.phone;
+                return `
+                <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} px-2">
+                    <span class="text-[10px] text-gray-500 mb-1 ml-1">${escapeHtml(chat.sender_name)}</span>
+                    <div class="max-w-[80%] bg-${isMe ? 'appPink text-white' : 'white dark:bg-appCard dark:border dark:border-gray-800 text-gray-900 dark:text-white'} p-3 rounded-2xl ${isMe ? 'rounded-tr-sm' : 'rounded-tl-sm'} shadow-sm text-left">
+                        ${chat.image_url ? `<img src="${escapeHtml(chat.image_url)}" class="w-full max-w-[200px] rounded-lg mb-2 object-cover cursor-pointer bg-gray-200" onclick="window.open('${escapeHtml(chat.image_url)}')">` : ''}
+                        ${chat.message ? `<p class="text-sm whitespace-pre-wrap">${escapeHtml(chat.message)}</p>` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+            
+            // Auto scroll to bottom smoothly
+            setTimeout(() => { container.scrollTop = container.scrollHeight; }, 100);
+        };
+
+        // --- ATTENDANCE GEOLOCATION ENGINE ---
+        const calculateDistance = (lat1, lon1, lat2, lon2) => {
+            const R = 6371e3;
+            const p1 = lat1 * Math.PI/180;
+            const p2 = lat2 * Math.PI/180;
+            const dp = (lat2-lat1) * Math.PI/180;
+            const dl = (lon2-lon1) * Math.PI/180;
+            const a = Math.sin(dp/2) * Math.sin(dp/2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl/2) * Math.sin(dl/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c; 
+        };
+
+        const markAttendance = () => {
+            if (!currentUser) return;
+            const today = getLocalYMD(new Date());
+            
+            if (currentUser.lastAttendanceDate === today) {
+                showToast("Attendance already marked for today!", true);
+                return;
+            }
+
+            if (navigator.geolocation) {
+                showToast("Verifying your location...");
+                navigator.geolocation.getCurrentPosition(async (position) => {
+                    const dist = calculateDistance(position.coords.latitude, position.coords.longitude, TARGET_COORDS.lat, TARGET_COORDS.lng);
+                    if (dist <= 100) { 
+                        const newXP = (currentUser.xp || 0) + XP_ATTENDANCE;
+                        const newCount = (currentUser.attendanceCount || 0) + 1;
+                        
+                        try {
+                            if(supabase) {
+                                await supabase.from('users').update({
+                                    xp: newXP,
+                                    attendanceCount: newCount,
+                                    lastAttendanceDate: today
+                                }).eq('phone', currentUser.phone);
+                            }
+                            
+                            currentUser.xp = newXP;
+                            currentUser.attendanceCount = newCount;
+                            currentUser.lastAttendanceDate = today;
+                            try { localStorage.setItem('studentData', JSON.stringify(currentUser)); } catch(e){}
+                            applyUserData();
+                            showToast(`Present! +${XP_ATTENDANCE} XP Added ⚡`);
+                        } catch(e) {
+                            showToast("Error updating attendance on server.", true);
+                        }
+                    } else {
+                        showToast(`You are ${Math.round(dist)}m away from class. Must be within 100m.`, true);
+                    }
+                }, (error) => {
+                    showToast("Location access denied. Please enable GPS.", true);
+                }, { enableHighAccuracy: true });
+            } else {
+                showToast("Geolocation not supported by your browser.", true);
+            }
+        };
+
+
+        // --- SAVED & COMPLETED LOGIC ---
+        const toggleSave = (id, event) => {
+            if(event) event.stopPropagation();
+            if(savedItems.includes(id)) {
+                savedItems = savedItems.filter(i => i !== id);
+                showToast("Removed from saved items");
+            } else {
+                savedItems.push(id);
+                showToast("Added to saved items!");
+            }
+            try { localStorage.setItem('mhtCetSavedItems', JSON.stringify(savedItems)); } catch(e){}
+            syncProgressArraysToDB();
+            updateUIAfterAction();
+        };
+
+        const toggleComplete = (id, event) => {
+            if(event) event.stopPropagation();
+            let isMarkingRead = false;
+            if(completedItems.includes(id)) {
+                completedItems = completedItems.filter(i => i !== id);
+                showToast("Marked as unread");
+            } else {
+                completedItems.push(id);
+                isMarkingRead = true;
+            }
+            try { localStorage.setItem('mhtCetCompletedItems', JSON.stringify(completedItems)); } catch(e){}
+            syncProgressArraysToDB();
+            updateUIAfterAction();
+            if(state.currentTab === 'performance') renderPerformanceStats();
+            
+            if(isMarkingRead) {
+                const item = state.allMaterials.find(m => m.id === id);
+                if(item) {
+                    const xpToAdd = (item.linkType === 'pdf' || !item.linkType) ? XP_PDF_READ : XP_LECTURE;
+                    const reason = (item.linkType === 'pdf' || !item.linkType) ? 'Reading Complete' : 'Lecture Complete';
+                    addGamificationXP(xpToAdd, reason);
+                }
+            }
+        };
+
+        const updateUIAfterAction = () => {
+            if (state.currentTab === 'saved') renderSavedItems();
+            else if (state.currentTab === 'subject-detail') renderSubjectDetail();
+            else if (state.currentTab === 'home') renderHomeRecents();
+            else if (state.currentTab === 'calendar') renderCalendarContent();
+        };
+
+        // --- LEADERBOARD ENGINE ---
+        const renderLeaderboard = () => {
+            const container = document.getElementById('leaderboard-list');
+            if (allUsersData.length === 0) return;
+
+            const sortedUsers = [...allUsersData].sort((a, b) => (b.xp || 0) - (a.xp || 0));
+            
+            container.innerHTML = sortedUsers.map((user, index) => {
+                let rankBadge = `<div class="font-black text-lg w-6 text-center text-gray-400">#${index+1}</div>`;
+                if(index === 0) rankBadge = `<div class="font-black text-lg w-6 text-center text-yellow-500"><i class="fa-solid fa-trophy"></i></div>`;
+                if(index === 1) rankBadge = `<div class="font-black text-lg w-6 text-center text-gray-300"><i class="fa-solid fa-medal"></i></div>`;
+                if(index === 2) rankBadge = `<div class="font-black text-lg w-6 text-center text-amber-600"><i class="fa-solid fa-medal"></i></div>`;
+                
+                const isMe = currentUser && currentUser.phone === user.phone;
+                const bgClass = isMe ? 'bg-indigo-50 dark:bg-indigo-900/20 border-l-4 border-indigo-500' : 'border-b border-gray-100 dark:border-gray-800/50';
+
+                return `
+                <div class="flex items-center gap-4 p-4 ${bgClass}">
+                    ${rankBadge}
+                    <div class="w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-800 flex items-center justify-center font-bold text-gray-600 dark:text-gray-300 uppercase shrink-0">
+                        ${(user.name || 'U').charAt(0)}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-sm font-bold text-gray-900 dark:text-white truncate flex items-center gap-2">
+                            ${escapeHtml(user.name)} 
+                            ${isMe ? '<span class="text-[9px] bg-indigo-500 text-white px-1.5 py-0.5 rounded">YOU</span>' : ''}
+                        </h4>
+                        <p class="text-xs text-gray-500 dark:text-textMuted mt-0.5">Class ${escapeHtml(user.classSelection || '--')}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="font-black text-gray-900 dark:text-white">${user.xp || 0}</div>
+                        <div class="text-[9px] font-bold text-yellow-500">XP</div>
+                    </div>
+                </div>`;
+            }).join('');
+        };
+
+        // --- CALENDAR TIMELINE ENGINE ---
+        const renderCalendarView = () => { renderCalendarDates(); renderCalendarContent(); };
+
+        const renderCalendarDates = () => {
+            const strip = document.getElementById('calendar-date-strip');
+            let html = '';
+            const daysToGenerate = 45;
+            const today = new Date();
+
+            for(let i = daysToGenerate - 1; i >= 0; i--) {
+                const targetDate = new Date(today);
+                targetDate.setDate(today.getDate() - i);
+                
+                const ymd = getLocalYMD(targetDate);
+                const dayName = targetDate.toLocaleDateString('en-US', { weekday: 'short' });
+                const dateNum = targetDate.getDate();
+                
+                const isSelected = state.selectedCalendarDate === ymd;
+                const baseClass = isSelected 
+                    ? 'bg-appPink text-white shadow-lg shadow-appPink/30 border-transparent' 
+                    : 'bg-white dark:bg-appCard text-gray-500 dark:text-textMuted border-gray-200 dark:border-gray-800 hover:border-appPink/50 hover:text-gray-900 dark:hover:text-white';
+
+                html += `
+                <button onclick="selectCalendarDate('${ymd}')" class="flex flex-col items-center justify-center p-2 rounded-xl border min-w-[64px] transition-all ${baseClass}">
+                    <span class="text-[10px] uppercase font-bold tracking-wider mb-1 opacity-80">${dayName}</span>
+                    <span class="text-xl font-black leading-none">${dateNum}</span>
+                </button>`;
+            }
+            strip.innerHTML = html;
+            setTimeout(() => { strip.scrollLeft = strip.scrollWidth; }, 50);
+        };
+
+        const selectCalendarDate = (ymd) => { state.selectedCalendarDate = ymd; renderCalendarDates(); renderCalendarContent(); };
+
+        const renderCalendarContent = () => {
+            const container = document.getElementById('calendar-content-list');
+            const filtered = state.allMaterials.filter(item => {
+                if(!item.timestamp) return false;
+                return getLocalYMD(new Date(item.timestamp)) === state.selectedCalendarDate;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-16 flex flex-col items-center bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800/50 rounded-2xl w-full shadow-sm">
+                        <div class="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center text-2xl text-gray-400 dark:text-gray-600 mb-3">
+                            <i class="fa-solid fa-mug-hot"></i>
+                        </div>
+                        <h3 class="text-gray-900 dark:text-white font-bold mb-1">Rest Day</h3>
+                        <p class="text-xs text-gray-500 dark:text-textMuted max-w-[200px]">No materials or classes were added on this date.</p>
+                    </div>`;
+                return;
+            }
+            container.innerHTML = filtered.map(item => generateItemCard(item)).join('');
+        };
+
+        // --- CORE UI GENERATOR ENGINE ---
+        const renderHomeStats = () => {
+            document.getElementById('stat-total').innerText = state.allMaterials.length;
+        };
+
+        const renderHomeRecents = () => {
+            const container = document.getElementById('home-recent-list');
+            const recent = state.allMaterials.slice(0, 5); 
+            
+            if (!recent.length) {
+                container.innerHTML = `<div class="w-full text-center py-6 text-gray-500 dark:text-textMuted text-sm bg-white dark:bg-appCard rounded-xl border border-gray-200 dark:border-gray-800">Database is empty right now.</div>`;
+                return;
+            }
+
+            container.innerHTML = recent.map(item => {
+                const visual = getVisualProperties(item.linkType);
+                const bgImg = getSubjectImage(item.subject);
+                return `
+                <div class="relative min-w-[200px] w-[200px] h-32 bg-gray-800 rounded-2xl flex flex-col shrink-0 cursor-pointer overflow-hidden shadow-md group" onclick="handleAction('${item.id}')">
+                    <img src="${bgImg}" class="absolute inset-0 w-full h-full object-cover opacity-50 dark:opacity-40 group-hover:scale-110 transition-transform duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent"></div>
+                    <div class="absolute inset-0 p-3 flex flex-col justify-end text-white z-10">
+                        <div class="absolute top-3 left-3 w-8 h-8 ${visual.bg} rounded-lg flex items-center justify-center ${visual.color} border ${visual.border} bg-black/50 backdrop-blur-sm">
+                            <i class="fa-solid ${visual.icon} text-xs"></i>
+                        </div>
+                        <h4 class="text-xs font-bold text-white truncate w-full shadow-sm">${escapeHtml(item.topic)}</h4>
+                        <p class="text-[9px] text-gray-300 truncate w-full mt-0.5">${escapeHtml(item.subject)} | ${categoryMeta[item.category]?.title || 'Notes'}</p>
+                    </div>
+                </div>
+            `}).join('');
+        };
+
+        const renderCategorySubjects = (category) => {
+            const container = document.getElementById('subject-list');
+            const subjectsToRender = ["Physics", "Chemistry", "Mathematics", "Biology", "Inorganic Chemistry", "Organic Chemistry", "Full Syllabus"];
+            
+            container.innerHTML = subjectsToRender.map(subjName => {
+                const count = state.allMaterials.filter(m => m.subject === subjName && (m.category === category || (!m.category && category === 'notes'))).length;
+                const meta = subjectMeta[subjName] || fallbackMeta;
+
+                return `
+                <div onclick="openSubject('${subjName}')" class="bg-white dark:bg-appCard border border-gray-200 dark:border-gray-800 rounded-2xl p-4 flex items-center gap-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer w-full shadow-sm">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl shrink-0 ${meta.color}">
+                        <i class="fa-solid ${meta.icon}"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-sm font-bold text-gray-900 dark:text-white truncate">${subjName}</h3>
+                        <p class="text-[10px] text-gray-500 dark:text-textMuted mt-0.5">${count} items available</p>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-gray-300 dark:text-textMuted text-xs shrink-0"></i>
+                </div>`;
+            }).join('');
+        };
+
+        const openSubject = (subjName) => {
+            pushHistoryState('subject-detail', { category: state.currentCategory, subject: subjName });
+            renderView('subject-detail', { category: state.currentCategory, subject: subjName });
+        };
+
+        const renderSubjectDetail = () => {
+            const meta = subjectMeta[state.selectedSubject] || fallbackMeta;
+            document.getElementById('detail-subj-icon-container').className = `w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shadow-lg shrink-0 ${meta.color}`;
+            document.getElementById('detail-subj-icon').className = `fa-solid ${meta.icon} text-white`;
+            const catTitle = categoryMeta[state.currentCategory]?.title || 'Notes';
+            document.getElementById('detail-subj-title').innerText = `${state.selectedSubject} (${catTitle})`;
+
+            let filtered = state.allMaterials.filter(m => m.subject === state.selectedSubject && (m.category === state.currentCategory || (!m.category && state.currentCategory === 'notes')));
+            document.getElementById('detail-subj-count').innerText = `${filtered.length} Items`;
+            const container = document.getElementById('detail-pdf-list');
+            if (!filtered.length) {
+                container.innerHTML = `<div class="col-span-full text-center py-10"><i class="fa-solid fa-folder-open text-4xl text-gray-300 dark:text-gray-800 mb-3"></i><p class="text-sm text-gray-500 dark:text-textMuted">No material uploaded in this module yet.</p></div>`;
+                return;
+            }
+            container.innerHTML = filtered.map(item => generateItemCard(item)).join('');
+        };
+
+        const renderSavedItems = () => {
+            const container = document.getElementById('saved-list-container');
+            const filtered = state.allMaterials.filter(m => savedItems.includes(m.id));
+            if (!filtered.length) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-16 flex flex-col items-center">
+                        <div class="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center text-3xl text-gray-400 dark:text-gray-600 mb-4 shadow-sm">
+                            <i class="fa-regular fa-bookmark"></i>
+                        </div>
+                        <h3 class="text-gray-900 dark:text-white font-bold mb-1">No Saved Items</h3>
+                        <p class="text-xs text-gray-500 dark:text-textMuted max-w-[200px]">Tap the bookmark icon on any material to save it here.</p>
+                    </div>`;
+                return;
+            }
+            container.innerHTML = filtered.map(item => generateItemCard(item)).join('');
+        };
+        
+        const renderPerformanceStats = () => {
+            const completedTestsCount = completedItems.filter(id => {
+                const item = state.allMaterials.find(m => m.id === id);
+                return item && item.category === 'tests';
+            }).length;
+            document.getElementById('perf-tests-taken').innerText = completedTestsCount;
+
+            const totalItems = state.allMaterials.length;
+            const readItems = completedItems.length;
+            const completionPercent = totalItems > 0 ? Math.round((readItems / totalItems) * 100) : 0;
+            document.getElementById('perf-avg-score').innerText = completionPercent + '%';
+
+            document.getElementById('perf-materials-read').innerText = readItems;
+
+            const subjects = ["Physics", "Chemistry", "Mathematics", "Biology"];
+            let subjectHtml = '';
+            
+            subjects.forEach(sub => {
+                const subTotal = state.allMaterials.filter(m => m.subject === sub).length;
+                const subCompleted = completedItems.filter(id => {
+                    const item = state.allMaterials.find(m => m.id === id);
+                    return item && item.subject === sub;
+                }).length;
+                
+                const percent = subTotal > 0 ? Math.round((subCompleted / subTotal) * 100) : 0;
+                
+                let colorClass = 'bg-blue-500';
+                if(sub === 'Chemistry') colorClass = 'bg-pink-500';
+                else if(sub === 'Mathematics') colorClass = 'bg-purple-500';
+                else if(sub === 'Biology') colorClass = 'bg-green-500';
+
+                subjectHtml += `
+                <div>
+                    <div class="flex justify-between text-xs font-bold text-gray-900 dark:text-white mb-1.5">
+                        <span>${sub} <span class="text-gray-500 dark:text-textMuted font-medium text-[10px]">(${subCompleted}/${subTotal})</span></span>
+                        <span>${percent}%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 dark:bg-gray-800 rounded-full h-2.5 overflow-hidden">
+                        <div class="${colorClass} h-2.5 rounded-full transition-all duration-1000" style="width: ${percent}%"></div>
+                    </div>
+                </div>`;
+            });
+            document.getElementById('perf-subject-mastery').innerHTML = subjectHtml;
+        };
+
+        const generateItemCard = (item) => {
+            const visual = getVisualProperties(item.linkType);
+            const isSaved = savedItems.includes(item.id);
+            const saveIcon = isSaved ? 'fa-solid fa-bookmark text-appPink' : 'fa-regular fa-bookmark text-gray-400';
+            const isCompleted = completedItems.includes(item.id);
+            const completeIcon = isCompleted ? 'fa-solid fa-circle-check text-green-500' : 'fa-regular fa-circle-check text-gray-400';
+            
+            return `
+            <div class="bg-white dark:bg-appCard border ${isCompleted ? 'border-green-500/50 shadow-sm shadow-green-100 dark:shadow-none' : 'border-gray-200 dark:border-gray-800'} rounded-2xl p-3.5 flex items-center gap-4 transition-colors w-full relative overflow-hidden group shadow-sm">
+                ${isCompleted ? '<div class="absolute left-0 top-0 bottom-0 w-1 bg-green-500 rounded-l-2xl"></div>' : ''}
+                <div class="w-10 h-10 ${visual.bg} rounded-lg flex items-center justify-center shrink-0 ${visual.color} border ${visual.border}">
+                    <i class="fa-solid ${visual.icon}"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h4 class="text-sm font-bold ${isCompleted ? 'text-gray-500 dark:text-gray-300' : 'text-gray-900 dark:text-white'} truncate leading-tight">${escapeHtml(item.topic)}</h4>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span class="text-[10px] text-gray-500 dark:text-textMuted bg-gray-50 dark:bg-appBg px-2 py-0.5 rounded-md border border-gray-200 dark:border-gray-800">${escapeHtml(item.subject)}</span>
+                        ${item.size ? `<span class="text-[9px] text-gray-400 dark:text-gray-500">${escapeHtml(item.size)}</span>` : ''}
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="toggleComplete('${item.id}', event)" title="Mark as Read" class="w-8 h-8 flex items-center justify-center bg-gray-50 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl transition-colors shrink-0 border border-gray-100 dark:border-transparent">
+                        <i class="${completeIcon} text-[13px]"></i>
+                    </button>
+                    <button onclick="toggleSave('${item.id}', event)" title="Save Item" class="w-8 h-8 flex items-center justify-center bg-gray-50 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl transition-colors shrink-0 border border-gray-100 dark:border-transparent">
+                        <i class="${saveIcon} text-[13px]"></i>
+                    </button>
+                    <button onclick="handleAction('${item.id}')" class="px-3 py-2 ${visual.btnBg} hover:opacity-90 ${visual.btnTextColor} rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm hidden sm:flex">
+                        <i class="fa-solid ${visual.actionIcon}"></i> ${visual.actionText}
+                    </button>
+                    <button onclick="handleAction('${item.id}')" class="w-8 h-8 flex sm:hidden items-center justify-center ${visual.btnBg} hover:opacity-90 ${visual.btnTextColor} rounded-xl text-xs font-bold transition-all shadow-sm shrink-0">
+                        <i class="fa-solid ${visual.actionIcon}"></i>
+                    </button>
+                </div>
+            </div>`;
+        };
+
+        const getVisualProperties = (linkType) => {
+            switch(linkType) {
+                case 'youtube': return { bg: 'bg-red-50 dark:bg-red-500/10', color: 'text-red-500', border: 'border-red-200 dark:border-red-500/20', icon: 'fa-play', actionIcon: 'fa-circle-play', actionText: 'Watch', btnBg: 'bg-red-100 dark:bg-red-500/20', btnTextColor: 'text-red-600 dark:text-red-400' };
+                case 'zoom': return { bg: 'bg-[#2D8CFF]/10', color: 'text-[#2D8CFF]', border: 'border-[#2D8CFF]/20', icon: 'fa-video', actionIcon: 'fa-video', actionText: 'Join', btnBg: 'bg-[#2D8CFF]/20', btnTextColor: 'text-[#2D8CFF]' };
+                case 'pdf': default: return { bg: 'bg-rose-50 dark:bg-rose-500/10', color: 'text-rose-500', border: 'border-rose-200 dark:border-rose-500/20', icon: 'fa-file-pdf', actionIcon: 'fa-eye', actionText: 'View', btnBg: 'bg-rose-100 dark:bg-rose-500/20', btnTextColor: 'text-rose-600 dark:text-rose-400' };
+            }
+        };
+
+        const handleAction = (id) => {
+            const item = state.allMaterials.find(m => m.id === id);
+            if (!item) return;
+            if(!completedItems.includes(id)) toggleComplete(id, null);
+            if (item.linkType === 'zoom') openZoomModal(item);
+            else if (item.linkType === 'youtube') previewYouTube(item);
+            else previewPDF(item.code, item.topic);
+        };
+
+        const openZoomModal = (item) => {
+            document.getElementById('zoom-topic').innerText = item.topic;
+            document.getElementById('zoom-subject').innerText = item.subject;
+            document.getElementById('zoom-id').innerText = item.meetingId || 'Direct Link Only';
+            document.getElementById('zoom-passcode').innerText = item.passcode || 'N/A';
+            document.getElementById('zoom-join-btn').href = item.code;
+            document.getElementById('modal-zoom').classList.remove('hidden');
+        };
+        const closeZoomModal = () => document.getElementById('modal-zoom').classList.add('hidden');
+
+        const previewYouTube = (item) => {
+            const embedUrl = getYouTubeEmbedUrl(item.code);
+            if (!embedUrl) { window.open(item.code, '_blank'); return; }
+            document.getElementById('preview-icon-wrapper').innerHTML = '<i class="fa-brands fa-youtube text-red-500 text-lg"></i>';
+            document.getElementById('preview-title').innerText = item.topic;
+            state.activePreviewLink = item.code; 
+            document.getElementById('modal-preview').classList.remove('hidden');
+            document.getElementById('preview-loader').classList.remove('hidden');
+            document.getElementById('preview-iframe').src = embedUrl;
+        };
+
+        const getYouTubeEmbedUrl = (url) => {
+            if (!url) return '';
+            let regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+            let match = url.match(regExp);
+            if (match && match[2].length === 11) return 'https://www.youtube.com/embed/' + match[2] + '?autoplay=1';
+            return '';
+        };
+
+        const previewPDF = (code, title) => {
+            if(!code) return;
+            document.getElementById('preview-icon-wrapper').innerHTML = '<i class="fa-solid fa-file-pdf text-appPink text-lg"></i>';
+            document.getElementById('preview-title').innerText = title || "Document";
+            document.getElementById('modal-preview').classList.remove('hidden');
+            document.getElementById('preview-loader').classList.remove('hidden');
+            
+            const loadIframe = (url) => {
+                state.activePreviewLink = url; 
+                document.getElementById('preview-iframe').src = `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
+            };
+
+            if(code.startsWith('http')) { loadIframe(code); } 
+            else {
+                const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent('https://server.brightclass.com/api/v1/file-storage/link-by-filecode?fileCode='+code)}`;
+                fetch(proxyUrl).then(res => res.json()).then(data => {
+                    if(data && data.cdnUrl) loadIframe(data.cdnUrl);
+                    else { closePreview(); showToast("Corrupted File Code", true); }
+                }).catch(() => { closePreview(); showToast("Stream blocked due to network fault.", true); });
+            }
+        };
+
+        const openExternalPreviewLink = () => { if(state.activePreviewLink) window.open(state.activePreviewLink, '_blank'); };
+        const closePreview = () => { document.getElementById('modal-preview').classList.add('hidden'); document.getElementById('preview-iframe').src = ""; state.activePreviewLink = null; };
+
+        const copyToClipboard = (elementId) => {
+            const text = document.getElementById(elementId).innerText;
+            if(navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => showToast("Copied to clipboard!")).catch(() => showToast("Failed to copy", true));
+            } else {
+                const el = document.createElement('textarea'); el.value = text; document.body.appendChild(el); el.select(); document.execCommand('copy'); document.body.removeChild(el); showToast("Copied to clipboard!");
+            }
+        };
+
+        // Safer HTML Escaping
+        const escapeHtml = (str) => { 
+            if (!str) return ''; 
+            return String(str).replace(/[&<>"']/g, m => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[m])); 
+        };
+
+        // Added Timeout clear to stop toasts overlapping/closing too quickly
+        let toastTimeout;
+        const showToast = (msg, isError = false) => {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            document.getElementById('toast-icon').className = isError ? 'fa-solid fa-circle-exclamation text-red-500' : 'fa-solid fa-circle-check text-appPink';
+            toast.style.opacity = '1'; 
+            toast.style.transform = 'translate(-50%, 0)';
+            if(toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translate(-50%, -20px)'; }, 3000);
+        };
+
+        // Boot safely inside Try Catch
+        window.onload = () => {
+            try {
+                history.replaceState({ view: 'home' }, '', '');
+            } catch(e) {} // Bypasses Security Error for local file executions
+            initializeApp();
+        };
+
+    </script>
+</body>
+</html>
